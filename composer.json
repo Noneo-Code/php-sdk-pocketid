@@ -1,0 +1,25 @@
+{
+    "name": "noneo/sdk-pocketid",
+    "description": "SDK pour l'accès à l'API de PocketID",
+    "type": "library",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Noneo\\Sdk\\PocketID\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Valentin Goulier",
+            "email": "valentin.goulier@noneo.fr"
+        },
+        {
+            "name": "Noneo",
+            "email": "contact@noneo.fr"
+        }
+    ],
+    "require": {
+        "php": ">=8.4",
+        "saloonphp/saloon": "^3.14"
+    }
+}
