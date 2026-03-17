@@ -18,10 +18,11 @@ class CreateUser extends Request implements HasBody
     protected Method $method = Method::POST;
 
     public function __construct(
-        private readonly string $email,
+        private readonly ?string $email,
+        private readonly bool $emailVerified,
         private readonly string $username,
         private readonly string $firstName,
-        private readonly string $lastName,
+        private readonly ?string $lastName,
         private readonly string $displayName,
         private readonly bool $disabled,
         private readonly bool $isAdmin,
@@ -43,6 +44,7 @@ class CreateUser extends Request implements HasBody
     {
         $body = [
             'email' => $this->email,
+            'emailVerified' => $this->emailVerified,
             'username' => $this->username,
             'firstName' => $this->firstName,
             'lastName' => $this->lastName,

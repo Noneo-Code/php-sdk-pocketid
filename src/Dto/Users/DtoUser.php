@@ -11,10 +11,12 @@ class DtoUser
 {
     public function __construct(
         public string $id,
-        public string $email,
+        public ?string $email,
         public string $username,
         public string $firstName,
-        public string $lastName,
+        public ?string $lastName,
+        public string $displayName,
+        public bool $emailVerified,
         public bool $disabled,
         public bool $isAdmin,
         public array $customClaims,
@@ -28,10 +30,12 @@ class DtoUser
     {
         return new self(
             id: $data['id'],
-            email: $data['email'],
+            email: $data['email'] ?? null,
             username: $data['username'],
             firstName: $data['firstName'],
-            lastName: $data['lastName'],
+            lastName: $data['lastName'] ?? null,
+            displayName: $data['displayName'],
+            emailVerified: $data['emailVerified'],
             ldapId: $data['ldapId'],
             locale: $data['locale'],
             disabled: $data['disabled'],
