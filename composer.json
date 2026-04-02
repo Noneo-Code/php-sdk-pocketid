@@ -20,6 +20,6 @@
     ],
     "require": {
         "php": ">=8.4",
-        "saloonphp/saloon": "^3.14"
+        "saloonphp/saloon": "^4"
     }
 }
