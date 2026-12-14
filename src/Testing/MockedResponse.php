@@ -11,11 +11,13 @@ namespace Noneo\Sdk\PocketID\Testing;
 final readonly class MockedResponse
 {
     /**
-     * @param array<array-key, mixed>|string $body JSON à encoder, ou corps brut
+     * @param array<array-key, mixed>|string $body              JSON à encoder, ou corps brut
+     * @param string|null                    $connectionFailure message d'une panne réseau simulée : aucune réponse n'est alors rendue
      */
     public function __construct(
         public int $status,
         public array|string $body,
+        public ?string $connectionFailure = null,
     ) {
     }
 }

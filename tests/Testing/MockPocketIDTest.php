@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Noneo\Sdk\PocketID\Tests\Testing;
 
+use Noneo\Sdk\PocketID\Exception\ConnectionException;
 use Noneo\Sdk\PocketID\Exception\NotFoundException;
 use Noneo\Sdk\PocketID\Exception\ServerException;
 use Noneo\Sdk\PocketID\Testing\MockPocketID;
@@ -69,6 +70,26 @@ final class MockPocketIDTest extends TestCase
         $this->expectExceptionMessage('Bad gateway');
 
         $mock->pocketId()->me()->getCurrentUser();
+    }
+
+    public function testANetworkFailureRaisesAConnectionException(): void
+    {
+        $mock = MockPocketID::create([
+            MockPocketID::connectionFailure('cURL error 28: Operation timed out'),
+            MockPocketID::json(['username' => 'ada']),
+        ]);
+        $pocketId = $mock->pocketId();
+
+        try {
+            $pocketId->users()->getUser('usr_1');
+            self::fail('Une exception était attendue.');
+        } catch (ConnectionException $exception) {
+            self::assertSame('cURL error 28: Operation timed out', $exception->getMessage());
+            self::assertSame(0, $exception->status());
+        }
+
+        self::assertSame('ada', $pocketId->users()->getUser('usr_1')->username);
+        self::assertCount(2, $mock->requests());
     }
 
     public function testARequestWithoutAMatchingResponseIsRefused(): void

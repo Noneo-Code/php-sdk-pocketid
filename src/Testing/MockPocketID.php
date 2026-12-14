@@ -6,6 +6,7 @@ namespace Noneo\Sdk\PocketID\Testing;
 
 use Noneo\Sdk\PocketID\PocketID;
 use PHPUnit\Framework\Assert;
+use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\PendingRequest;
@@ -113,6 +114,15 @@ final class MockPocketID
         return new MockedResponse($status, $body);
     }
 
+    /**
+     * Panne réseau : DNS, TLS, délai dépassé. Le code sous test reçoit une
+     * `ConnectionException`, comme face à une instance injoignable.
+     */
+    public static function connectionFailure(string $message = 'cURL error 28: Operation timed out'): MockedResponse
+    {
+        return new MockedResponse(0, '', $message);
+    }
+
     public function pocketId(): PocketID
     {
         $pocketId = new PocketID(self::BASE_URL, 'mock-api-key', maxRetries: 0);
@@ -202,16 +212,29 @@ final class MockPocketID
                 throw new UnexpectedRequestException($request->method, $request->path);
             }
 
-            return MockResponse::make($next->body, $next->status);
+            return $this->toMockResponse($next);
         }
 
         foreach ($this->expectations as $expectation) {
             if ($this->matches($expectation['method'], $expectation['pattern'], $request)) {
-                return MockResponse::make($expectation['response']->body, $expectation['response']->status);
+                return $this->toMockResponse($expectation['response']);
             }
         }
 
         throw new UnexpectedRequestException($request->method, $request->path);
+    }
+
+    private function toMockResponse(MockedResponse $response): MockResponse
+    {
+        $message = $response->connectionFailure;
+
+        if (null === $message) {
+            return MockResponse::make($response->body, $response->status);
+        }
+
+        return MockResponse::make()->throw(
+            static fn (PendingRequest $pendingRequest): FatalRequestException => new FatalRequestException(new \RuntimeException($message), $pendingRequest),
+        );
     }
 
     private function matches(string $method, string $pattern, RecordedRequest $request): bool
