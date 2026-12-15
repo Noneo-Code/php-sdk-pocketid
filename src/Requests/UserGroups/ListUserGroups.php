@@ -4,41 +4,54 @@ declare(strict_types=1);
 
 namespace Noneo\Sdk\PocketID\Requests\UserGroups;
 
-use Noneo\Sdk\PocketID\Dto\UserGroups\DtoUserGroup;
+use Noneo\Sdk\PocketID\Support\Payload;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
-use Saloon\Http\Response;
 
-class ListUserGroups extends Request
+/**
+ * List user groups — `GET /api/admin/user-groups`.
+ *
+ * Fichier généré par `composer generate` : toute modification manuelle sera écrasée.
+ *
+ * @internal
+ */
+final class ListUserGroups extends Request
 {
+    /**
+     * Authentifications acceptées, d'après la spec : `apiKey`.
+     * Une liste vide : aucune n'est exigée.
+     *
+     * @var list<string>
+     */
+    public const array SECURITY = ['apiKey'];
+
     protected Method $method = Method::GET;
 
     public function __construct(
-        private ?string $search = null,
+        private readonly ?string $search = null,
+        private readonly ?int $paginationPage = null,
+        private readonly ?int $paginationLimit = null,
+        private readonly ?string $sortColumn = null,
+        private readonly ?string $sortDirection = null,
     ) {
-        if ($search) {
-            $this->query()
-                ->add('search', $search);
-        }
     }
 
     public function resolveEndpoint(): string
     {
-        return '/api/user-groups';
+        return '/api/admin/user-groups';
     }
 
     /**
-     * @return DtoUserGroup[]
+     * @return array<string, mixed>
      */
-    public function createDtoFromResponse(Response $response): array
-    {
-        return array_map(fn (array $data) => DtoUserGroup::fromArray($data), $response->json()['data']);
-    }
-
     protected function defaultQuery(): array
     {
-        return [
-            'pagination[limit]' => 9999,
-        ];
+        return Payload::query([
+            'search' => $this->search,
+            'pagination[page]' => $this->paginationPage,
+            'pagination[limit]' => $this->paginationLimit,
+            'sort[column]' => $this->sortColumn,
+            'sort[direction]' => $this->sortDirection,
+        ]);
     }
 }

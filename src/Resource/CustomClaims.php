@@ -4,32 +4,78 @@ declare(strict_types=1);
 
 namespace Noneo\Sdk\PocketID\Resource;
 
-use Noneo\Sdk\PocketID\PocketID;
-use Noneo\Sdk\PocketID\Requests\CustomClaims\GetCustomClaimSuggestions;
-use Noneo\Sdk\PocketID\Requests\CustomClaims\UpdateCustomClaimsForUserGroup;
-use Noneo\Sdk\PocketID\Requests\Users\UpdateCustomClaim;
-use Saloon\Http\BaseResource;
-use Saloon\Http\Response;
+use Noneo\Sdk\PocketID\Dto\CustomClaimDto;
+use Noneo\Sdk\PocketID\Http\Connector\PocketIDConnector;
+use Noneo\Sdk\PocketID\Http\Connector\ResponseDecoder;
+use Noneo\Sdk\PocketID\Requests\CustomClaims\ListCustomClaimSuggestions;
+use Noneo\Sdk\PocketID\Requests\CustomClaims\SetUserCustomClaims;
+use Noneo\Sdk\PocketID\Requests\CustomClaims\SetUserGroupCustomClaims;
 
-class CustomClaims extends BaseResource
+/**
+ * Section « CustomClaims » de l'API Pocket ID.
+ *
+ * Fichier généré par `composer generate` : toute modification manuelle sera écrasée.
+ */
+final class CustomClaims
 {
-    public function __construct(PocketID $pocketId)
+    /**
+     * @internal
+     */
+    public function __construct(private readonly PocketIDConnector $connector)
     {
-        parent::__construct($pocketId);
     }
 
-    public function getSuggestions(): Response
+    /**
+     * Get custom claim suggestions.
+     *
+     * `GET /api/admin/custom-claims/suggestions`
+     *
+     * Authentification : clé d'API (en-tête `X-API-Key`).
+     *
+     * @return array<array-key, mixed>
+     */
+    public function listCustomClaimSuggestions(): array
     {
-        return $this->connector->send(new GetCustomClaimSuggestions());
+        $response = $this->connector->send(new ListCustomClaimSuggestions());
+
+        return ResponseDecoder::object($response);
     }
 
-    public function updateForUser(string $userId, array $customClaims): Response
+    /**
+     * Update custom claims for a user group.
+     *
+     * `PUT /api/admin/custom-claims/user-group/{userGroupId}`
+     *
+     * Authentification : clé d'API (en-tête `X-API-Key`).
+     *
+     * @param string                     $userGroupId User Group ID
+     * @param list<array<string, mixed>> $items
+     *
+     * @return list<CustomClaimDto>
+     */
+    public function setUserGroupCustomClaims(string $userGroupId, array $items): array
     {
-        return $this->connector->send(new UpdateCustomClaim($userId, $customClaims));
+        $response = $this->connector->send(new SetUserGroupCustomClaims(userGroupId: $userGroupId, items: $items));
+
+        return array_map(CustomClaimDto::fromArray(...), ResponseDecoder::items($response));
     }
 
-    public function updateForUserGroup(string $userGroupId, array $customClaims): Response
+    /**
+     * Update custom claims for a user.
+     *
+     * `PUT /api/admin/custom-claims/user/{userId}`
+     *
+     * Authentification : clé d'API (en-tête `X-API-Key`).
+     *
+     * @param string                     $userId User ID
+     * @param list<array<string, mixed>> $items
+     *
+     * @return list<CustomClaimDto>
+     */
+    public function setUserCustomClaims(string $userId, array $items): array
     {
-        return $this->connector->send(new UpdateCustomClaimsForUserGroup($userGroupId, $customClaims));
+        $response = $this->connector->send(new SetUserCustomClaims(userId: $userId, items: $items));
+
+        return array_map(CustomClaimDto::fromArray(...), ResponseDecoder::items($response));
     }
 }

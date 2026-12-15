@@ -1,0 +1,46 @@
+{
+    "namespace": "Noneo\\Sdk\\PocketID",
+    "facade": "PocketID",
+    "connector": "PocketIDConnector",
+    "apiName": "Pocket ID",
+    "spec": "pocket-id-api.json",
+    "operations": "generator/operations.json",
+    "source": "src",
+    "operationNameSources": ["summary", "operationId"],
+    "pluralizeTags": false,
+    "propertyNaming": "camelCase",
+    "timestampPattern": "/^(from|to)$/",
+    "booleanStringEnums": false,
+    "dtoSchemaSuffix": "Dto",
+    "unwrapDataEnvelope": false,
+    "clearNullableFields": true,
+    "additionalPropertiesDescription": "champs supplémentaires, envoyés tels quels",
+    "schemaNames": {
+        "apiResponseDto": "Api",
+        "apiPermissionResponseDto": "ApiPermission",
+        "tokenCreatedDto": "OneTimeAccessToken"
+    },
+    "pageEnvelope": {
+        "items": "data",
+        "meta": "pagination"
+    },
+    "security": {
+        "schemes": ["apiKey"],
+        "labels": {
+            "apiKey": "clé d'API (en-tête `X-API-Key`)"
+        }
+    },
+    "excludeOperations": [
+        "POST /api/device-login/requests",
+        "POST /api/device-login/requests/{id}/exchange",
+        "POST /api/one-time-access-email",
+        "POST /api/one-time-access-token",
+        "POST /api/signup",
+        "GET /api/signup/setup",
+        "POST /api/signup/setup",
+        "GET /api/oidc/userinfo",
+        "POST /api/oidc/introspect",
+        "GET /.well-known/oauth-protected-resource/api/admin/mcp",
+        "GET /.well-known/passkey-endpoints"
+    ]
+}

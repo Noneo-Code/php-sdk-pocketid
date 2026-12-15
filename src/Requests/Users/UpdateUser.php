@@ -4,60 +4,75 @@ declare(strict_types=1);
 
 namespace Noneo\Sdk\PocketID\Requests\Users;
 
-use Noneo\Sdk\PocketID\Dto\Users\DtoUser;
+use Noneo\Sdk\PocketID\Clear;
+use Noneo\Sdk\PocketID\Support\Payload;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
-use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
 
-class UpdateUser extends Request implements HasBody
+/**
+ * Update user — `PATCH /api/admin/users/{id}`.
+ *
+ * Fichier généré par `composer generate` : toute modification manuelle sera écrasée.
+ *
+ * @internal
+ */
+final class UpdateUser extends Request implements HasBody
 {
     use HasJsonBody;
 
-    protected Method $method = Method::PUT;
+    /**
+     * Authentifications acceptées, d'après la spec : `apiKey`.
+     * Une liste vide : aucune n'est exigée.
+     *
+     * @var list<string>
+     */
+    public const array SECURITY = ['apiKey'];
 
+    protected Method $method = Method::PATCH;
+
+    /**
+     * @param list<string>|Clear|null $userGroupIds
+     */
     public function __construct(
-        private readonly string $userId,
-        private readonly ?string $email,
-        private readonly bool $emailVerified,
-        private readonly string $username,
-        private readonly string $firstName,
-        private readonly ?string $lastName,
-        private readonly string $displayName,
-        private readonly bool $disabled,
-        private readonly bool $isAdmin,
-        private readonly ?string $locale = null,
+        private readonly string $id,
+        private readonly ?bool $disabled = null,
+        private readonly ?string $displayName = null,
+        private readonly string|Clear|null $email = null,
+        private readonly ?bool $emailVerified = null,
+        private readonly ?string $firstName = null,
+        private readonly ?string $bodyId = null,
+        private readonly ?bool $isAdmin = null,
+        private readonly ?string $lastName = null,
+        private readonly string|Clear|null $locale = null,
+        private readonly array|Clear|null $userGroupIds = null,
+        private readonly ?string $username = null,
     ) {
     }
 
     public function resolveEndpoint(): string
     {
-        return sprintf('/api/users/%s', $this->userId);
+        return '/api/admin/users/'.rawurlencode($this->id);
     }
 
-    public function createDtoFromResponse(Response $response): DtoUser
-    {
-        return DtoUser::fromArray($response->json());
-    }
-
+    /**
+     * @return array<string, mixed>
+     */
     protected function defaultBody(): array
     {
-        $body = [
+        return Payload::body([
+            'disabled' => $this->disabled,
+            'displayName' => $this->displayName,
             'email' => $this->email,
             'emailVerified' => $this->emailVerified,
-            'username' => $this->username,
             'firstName' => $this->firstName,
-            'lastName' => $this->lastName,
-            'displayName' => $this->displayName,
-            'disabled' => $this->disabled,
+            'id' => $this->bodyId,
             'isAdmin' => $this->isAdmin,
-        ];
-
-        if ($this->locale !== null) {
-            $body['locale'] = $this->locale;
-        }
-
-        return $body;
+            'lastName' => $this->lastName,
+            'locale' => $this->locale,
+            'userGroupIds' => $this->userGroupIds,
+            'username' => $this->username,
+        ]);
     }
 }

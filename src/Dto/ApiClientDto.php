@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Noneo\Sdk\PocketID\Dto;
+
+use Noneo\Sdk\PocketID\Support\Cast;
+
+/**
+ * Schéma `apiClientDto` de la spec Pocket ID.
+ *
+ * Fichier généré par `composer generate` : toute modification manuelle sera écrasée.
+ */
+final readonly class ApiClientDto
+{
+    /**
+     * @param array<array-key, mixed> $raw corps d'origine, champs non documentés compris
+     */
+    public function __construct(
+        public ?string $clientType = null,
+        public ?bool $hasDarkLogo = null,
+        public ?bool $hasLogo = null,
+        public ?string $id = null,
+        public ?bool $isPublic = null,
+        public ?string $name = null,
+        public array $raw = [],
+    ) {
+    }
+
+    /**
+     * Toute valeur absente ou d'un type inattendu devient `null` ; elle reste
+     * lisible dans `raw`.
+     *
+     * @param array<array-key, mixed> $data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            clientType: Cast::string($data['clientType'] ?? null),
+            hasDarkLogo: Cast::bool($data['hasDarkLogo'] ?? null),
+            hasLogo: Cast::bool($data['hasLogo'] ?? null),
+            id: Cast::string($data['id'] ?? null),
+            isPublic: Cast::bool($data['isPublic'] ?? null),
+            name: Cast::string($data['name'] ?? null),
+            raw: $data,
+        );
+    }
+}

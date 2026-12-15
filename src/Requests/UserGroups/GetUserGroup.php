@@ -4,27 +4,34 @@ declare(strict_types=1);
 
 namespace Noneo\Sdk\PocketID\Requests\UserGroups;
 
-use Noneo\Sdk\PocketID\Dto\UserGroups\DtoUserGroup;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
-use Saloon\Http\Response;
 
-class GetUserGroup extends Request
+/**
+ * Get user group by ID — `GET /api/admin/user-groups/{id}`.
+ *
+ * Fichier généré par `composer generate` : toute modification manuelle sera écrasée.
+ *
+ * @internal
+ */
+final class GetUserGroup extends Request
 {
+    /**
+     * Authentifications acceptées, d'après la spec : `apiKey`.
+     * Une liste vide : aucune n'est exigée.
+     *
+     * @var list<string>
+     */
+    public const array SECURITY = ['apiKey'];
+
     protected Method $method = Method::GET;
 
-    public function __construct(
-        private readonly string $userGroupId,
-    ) {
+    public function __construct(private readonly string $id)
+    {
     }
 
     public function resolveEndpoint(): string
     {
-        return sprintf('/api/user-groups/%s', $this->userGroupId);
-    }
-
-    public function createDtoFromResponse(Response $response): DtoUserGroup
-    {
-        return DtoUserGroup::fromArray($response->json());
+        return '/api/admin/user-groups/'.rawurlencode($this->id);
     }
 }

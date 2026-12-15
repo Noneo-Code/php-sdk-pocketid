@@ -4,41 +4,65 @@ declare(strict_types=1);
 
 namespace Noneo\Sdk\PocketID\Requests\Users;
 
-use Noneo\Sdk\PocketID\Dto\Users\DtoUser;
+use Noneo\Sdk\PocketID\Support\Payload;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
-use Saloon\Http\Response;
 
-class ListUsers extends Request
+/**
+ * List users — `GET /api/admin/users`.
+ *
+ * Fichier généré par `composer generate` : toute modification manuelle sera écrasée.
+ *
+ * @internal
+ */
+final class ListUsers extends Request
 {
+    /**
+     * Authentifications acceptées, d'après la spec : `apiKey`.
+     * Une liste vide : aucune n'est exigée.
+     *
+     * @var list<string>
+     */
+    public const array SECURITY = ['apiKey'];
+
     protected Method $method = Method::GET;
 
+    /**
+     * @param list<bool>|null $filtersDisabled
+     * @param list<bool>|null $filtersEmailVerified
+     * @param list<bool>|null $filtersIsAdmin
+     */
     public function __construct(
-        private ?string $search = null,
+        private readonly ?string $search = null,
+        private readonly ?int $paginationPage = null,
+        private readonly ?int $paginationLimit = null,
+        private readonly ?string $sortColumn = null,
+        private readonly ?string $sortDirection = null,
+        private readonly ?array $filtersDisabled = null,
+        private readonly ?array $filtersEmailVerified = null,
+        private readonly ?array $filtersIsAdmin = null,
     ) {
-        if ($search) {
-            $this->query()
-                ->add('search', $search);
-        }
     }
 
     public function resolveEndpoint(): string
     {
-        return '/api/users';
+        return '/api/admin/users';
     }
 
     /**
-     * @return DtoUser[]
+     * @return array<string, mixed>
      */
-    public function createDtoFromResponse(Response $response): array
-    {
-        return array_map(fn (array $data) => DtoUser::fromArray($data), $response->json()['data']);
-    }
-
     protected function defaultQuery(): array
     {
-        return [
-            'pagination[limit]' => 9999,
-        ];
+        return Payload::query([
+            'search' => $this->search,
+            'pagination[page]' => $this->paginationPage,
+            'pagination[limit]' => $this->paginationLimit,
+            'sort[column]' => $this->sortColumn,
+            'sort[direction]' => $this->sortDirection,
+            'filters[disabled]' => $this->filtersDisabled,
+            'filters[emailVerified]' => $this->filtersEmailVerified,
+            'filters[isAdmin]' => $this->filtersIsAdmin,
+        ]);
     }
 }

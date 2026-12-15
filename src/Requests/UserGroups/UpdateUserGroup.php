@@ -4,41 +4,55 @@ declare(strict_types=1);
 
 namespace Noneo\Sdk\PocketID\Requests\UserGroups;
 
-use Noneo\Sdk\PocketID\Dto\UserGroups\DtoUserGroup;
+use Noneo\Sdk\PocketID\Support\Payload;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
-use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
 
-class UpdateUserGroup extends Request implements HasBody
+/**
+ * Update user group — `PATCH /api/admin/user-groups/{id}`.
+ *
+ * Fichier généré par `composer generate` : toute modification manuelle sera écrasée.
+ *
+ * @internal
+ */
+final class UpdateUserGroup extends Request implements HasBody
 {
     use HasJsonBody;
 
-    protected Method $method = Method::PUT;
+    /**
+     * Authentifications acceptées, d'après la spec : `apiKey`.
+     * Une liste vide : aucune n'est exigée.
+     *
+     * @var list<string>
+     */
+    public const array SECURITY = ['apiKey'];
+
+    protected Method $method = Method::PATCH;
 
     public function __construct(
-        private readonly string $userGroupId,
-        private readonly string $friendlyName,
-        private readonly string $name,
+        private readonly string $id,
+        private readonly ?string $friendlyName = null,
+        private readonly ?string $name = null,
+        private readonly ?string $notes = null,
     ) {
     }
 
     public function resolveEndpoint(): string
     {
-        return sprintf('/api/user-groups/%s', $this->userGroupId);
+        return '/api/admin/user-groups/'.rawurlencode($this->id);
     }
 
-    public function createDtoFromResponse(Response $response): DtoUserGroup
-    {
-        return DtoUserGroup::fromArray($response->json());
-    }
-
+    /**
+     * @return array<string, mixed>
+     */
     protected function defaultBody(): array
     {
-        return [
+        return Payload::body([
             'friendlyName' => $this->friendlyName,
             'name' => $this->name,
-        ];
+            'notes' => $this->notes,
+        ]);
     }
 }
