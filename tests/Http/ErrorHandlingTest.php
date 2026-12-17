@@ -61,7 +61,7 @@ final class ErrorHandlingTest extends TestCase
     }
 
     /**
-     * Corps reçu de https://auth.example.com/api/admin/users sans clé d'API.
+     * Corps que Pocket ID renvoie sur /api/admin/users sans clé d'API.
      */
     public function testAProblemDocumentExposesItsCodeTitleAndRequestId(): void
     {

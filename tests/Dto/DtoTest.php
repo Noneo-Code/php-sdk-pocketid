@@ -27,7 +27,7 @@ final class DtoTest extends TestCase
             'ldapId' => null,
             'locale' => 'fr',
             'customClaims' => [['key' => 'external-id', 'value' => '42']],
-            'userGroups' => [['id' => 'grp_1', 'name' => 'MON_GROUPE', 'friendlyName' => 'App users', 'userCount' => 3]],
+            'userGroups' => [['id' => 'grp_1', 'name' => 'APP_USERS', 'friendlyName' => 'App users', 'userCount' => 3]],
         ]);
 
         self::assertSame('ada.lovelace', $user->username);
@@ -39,7 +39,7 @@ final class DtoTest extends TestCase
         self::assertInstanceOf(CustomClaimDto::class, $user->customClaims[0] ?? null);
         self::assertSame('42', $user->customClaims[0]->value);
         self::assertInstanceOf(UserGroupMinimalDto::class, $user->userGroups[0] ?? null);
-        self::assertSame('MON_GROUPE', $user->userGroups[0]->name);
+        self::assertSame('APP_USERS', $user->userGroups[0]->name);
         self::assertSame(3, $user->userGroups[0]->userCount);
     }
 
@@ -85,10 +85,10 @@ final class DtoTest extends TestCase
 
     public function testADtoCanBeBuiltByNameForFixtures(): void
     {
-        $user = new UserDto(email: 'ada@example.com', userGroups: [new UserGroupMinimalDto(name: 'MON_GROUPE')]);
+        $user = new UserDto(email: 'ada@example.com', userGroups: [new UserGroupMinimalDto(name: 'APP_USERS')]);
 
         self::assertSame('ada@example.com', $user->email);
-        self::assertSame('MON_GROUPE', $user->userGroups[0]->name ?? null);
+        self::assertSame('APP_USERS', $user->userGroups[0]->name ?? null);
         self::assertNull($user->id);
         self::assertSame([], $user->raw);
     }

@@ -9,6 +9,10 @@ Chaque version publiée porte un tag Git `vX.Y.Z` correspondant à sa section.
 
 ## [Non publié]
 
+### Modifié
+
+- README : exemples génériques dans le guide de migration depuis la 2.x.
+
 ## [3.0.0] - 2026-12-17
 
 Réécriture complète, générée depuis la spec OpenAPI de
