@@ -55,14 +55,14 @@ final class ResourcesTest extends TestCase
     public function testAnUnpaginatedCollectionBecomesAListOfDtos(): void
     {
         $mock = MockPocketID::create([
-            'GET /api/admin/users/usr_1/groups' => MockPocketID::json([['id' => 'grp_1', 'name' => 'MON_GROUPE']]),
+            'GET /api/admin/users/usr_1/groups' => MockPocketID::json([['id' => 'grp_1', 'name' => 'APP_USERS']]),
         ]);
 
         $groups = $mock->pocketId()->users()->listUserGroups('usr_1');
 
         self::assertCount(1, $groups);
         self::assertInstanceOf(UserGroupDto::class, $groups[0]);
-        self::assertSame('MON_GROUPE', $groups[0]->name);
+        self::assertSame('APP_USERS', $groups[0]->name);
     }
 
     public function testEveryPageIsWalkedByThePaginator(): void

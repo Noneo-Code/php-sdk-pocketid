@@ -94,7 +94,7 @@ services:
 use Noneo\Sdk\PocketID\PocketID;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-final readonly class SynchronisationService
+final readonly class MonService
 {
     public function __construct(
         #[Autowire(service: 'pocket_id.secondaire')]
@@ -240,13 +240,11 @@ Ce qui change :
 
 ### Composer au lieu d'hériter
 
-mon-application (`MonClientPocketID`) et autre-application (`MonClientPocketID`) étendent
-`PocketID` pour y attacher leurs variables d'environnement — et, pour
-autre-application, des délais. En 3.0, ce rôle revient à la déclaration du service
-(voir [Sous Symfony](#sous-symfony)) :
+Une classe qui étendait `PocketID` pour y attacher ses variables
+d'environnement ou ses délais confie ce rôle à la déclaration du service (voir
+[Sous Symfony](#sous-symfony)) :
 
 ```yaml
-# autre-application — config/services.yaml
 services:
     Noneo\Sdk\PocketID\PocketID:
         arguments:
@@ -257,10 +255,9 @@ services:
             $connectTimeout: 5.0
 ```
 
-Les services reçoivent alors `PocketID` au lieu de `MonClientPocketID` ou de
-`MonClientPocketID` — ce qui permet aussi de leur passer
-`MockPocketID::create(…)->pocketId()` en test. Pour garder une classe à soi,
-enveloppez la façade au lieu d'en hériter :
+Les services reçoivent alors `PocketID` au lieu de la sous-classe, ce qui
+permet aussi de leur passer `MockPocketID::create(…)->pocketId()` en test.
+Pour garder une classe à soi, enveloppez la façade au lieu d'en hériter :
 
 ```php
 use Noneo\Sdk\PocketID\PocketID;
@@ -271,15 +268,15 @@ final readonly class MonClientPocketID
     public PocketID $pocketId;
 
     public function __construct(
-        #[Autowire(env: 'POCKET_ID_SECONDAIRE_BASE_URL')] string $baseUrl,
-        #[Autowire(env: 'POCKET_ID_SECONDAIRE_API_KEY'), \SensitiveParameter] string $apiKey,
+        #[Autowire(env: 'POCKET_ID_BASE_URL')] string $baseUrl,
+        #[Autowire(env: 'POCKET_ID_API_KEY'), \SensitiveParameter] string $apiKey,
     ) {
         $this->pocketId = new PocketID($baseUrl, $apiKey);
     }
 }
 ```
 
-### Les appels de mon-application et de autre-application
+### Les appels les plus courants
 
 | 2.x                                                                    | 3.0                                                                           | Rend                        |
 |------------------------------------------------------------------------|-------------------------------------------------------------------------------|-----------------------------|
@@ -288,7 +285,7 @@ final readonly class MonClientPocketID
 | `users()->createUser(email: …, emailVerified: …, username: …, …)->dto()` | `users()->createUser(username: …, email: …, emailVerified: …, …)` — mêmes arguments nommés | `UserDto`  |
 | `users()->updateCustomClaim($id, $claims)`                             | `customClaims()->setUserCustomClaims($id, $claims)` — même tableau `[['key' => …, 'value' => …]]` | liste de `CustomClaimDto` |
 | `users()->updateUserGroups($id, $groupIds)`                            | `users()->setUserGroups($id, userGroupIds: $groupIds)`                        | `UserDto`                   |
-| `userGroups()->listUserGroups('MON_GROUPE')->dto()`          | `userGroups()->listUserGroups(search: 'MON_GROUPE')`                | `Page` de `UserGroupMinimalDto` |
+| `userGroups()->listUserGroups('MON_GROUPE')->dto()`                    | `userGroups()->listUserGroups(search: 'MON_GROUPE')`                          | `Page` de `UserGroupMinimalDto` |
 | `catch (Saloon\Exceptions\Request\Statuses\NotFoundException)`         | `catch (Noneo\Sdk\PocketID\Exception\NotFoundException)`                      |                             |
 | `catch (\Throwable)` pour un incident transitoire                      | `catch (Noneo\Sdk\PocketID\Exception\PocketIDException)` : réseau (`ConnectionException`), 5xx… |   |
 | `defaultConfig()` surchargé (`connect_timeout`, `timeout`)             | `new PocketID(…, requestTimeout: 10.0, connectTimeout: 5.0)`                  |                             |
@@ -307,24 +304,22 @@ Trois points d'attention en réécrivant :
 - `UserDto::$customClaims` et `$userGroups` valent `null` quand la liste est
   vide, `$id` et les autres propriétés sont nullables : écrivez
   `$user->customClaims ?? []`.
-- La recherche `search:` n'est pas une égalité : `MON_GROUPE`
-  trouverait aussi `MON_GROUPE_ADMIN`. Filtrez sur `name`.
+- La recherche `search:` n'est pas une égalité : `MON_GROUPE` trouverait aussi
+  `MON_GROUPE_ADMIN`. Filtrez sur `name`.
 - `listUsers(search: $email)` ne rend que la première page (20 par défaut) ;
   `$page->total` donne le nombre de résultats.
 
-La synchronisation de mon-application, en 3.0 :
+Par exemple, pour retrouver un utilisateur par e-mail, le créer s'il manque,
+puis lui poser un claim personnalisé :
 
 ```php
 use Noneo\Sdk\PocketID\Dto\CustomClaimDto;
-use Noneo\Sdk\PocketID\Dto\UserGroupMinimalDto;
+use Noneo\Sdk\PocketID\Dto\UserDto;
 
-$matches = $pocketId->users()->listUsers(search: $email);
-
-if (($matches->total ?? count($matches)) > 1) {
-    throw new \LogicException(sprintf('Utilisateur %s trouvé %d fois dans Pocket ID', $email, $matches->total));
-}
-
-$user = $matches->items[0] ?? $pocketId->users()->createUser(
+$user = array_values(array_filter(
+    $pocketId->users()->listUsers(search: $email)->items,
+    static fn (UserDto $candidate): bool => $email === $candidate->email,
+))[0] ?? $pocketId->users()->createUser(
     username: $username,
     email: $email,
     emailVerified: true,
@@ -336,67 +331,50 @@ $user = $matches->items[0] ?? $pocketId->users()->createUser(
 );
 $userId = (string) $user->id;
 
-// Le claim « external-id », s'il manque : la liste envoyée remplace l'ancienne
+// La liste envoyée remplace l'ancienne : on repart des claims existants.
 $claims = array_map(
     static fn (CustomClaimDto $claim): array => ['key' => $claim->key, 'value' => $claim->value],
     $user->customClaims ?? [],
 );
-
-if (!in_array('external-id', array_column($claims, 'key'), true)) {
-    $claims[] = ['key' => 'external-id', 'value' => $noneoApiId];
-    $pocketId->customClaims()->setUserCustomClaims($userId, $claims);
-}
-
-// Le groupe MON_GROUPE, s'il manque : search n'est pas une égalité
-
-$hub = array_values(array_filter(
-    $pocketId->userGroups()->listUserGroups(search: 'MON_GROUPE')->items,
-    static fn (UserGroupMinimalDto $group): bool => 'MON_GROUPE' === $group->name,
-))[0] ?? throw new \LogicException('Groupe MON_GROUPE non trouvé dans Pocket ID');
-
-$groupIds = array_map(static fn (UserGroupMinimalDto $group): string => (string) $group->id, $user->userGroups ?? []);
-
-if (!in_array($hub->id, $groupIds, true)) {
-    $pocketId->users()->setUserGroups($userId, userGroupIds: [...$groupIds, (string) $hub->id]);
-}
+$claims[] = ['key' => 'external-id', 'value' => $externalId];
+$pocketId->customClaims()->setUserCustomClaims($userId, $claims);
 ```
 
-L'URL de photo que mon-application construit à la main
-(`/api/users/{id}/profile-picture.png`) reste valable ; le SDK la lit aussi,
-publique et sans clé : `users()->getUserProfilePicture($id)`.
-
-Le fournisseur d'utilisateurs de autre-application, en 3.0 :
+Puis pour l'ajouter à un groupe s'il n'y est pas encore :
 
 ```php
 use Noneo\Sdk\PocketID\Dto\UserGroupMinimalDto;
+
+$groupe = array_values(array_filter(
+    $pocketId->userGroups()->listUserGroups(search: 'MON_GROUPE')->items,
+    static fn (UserGroupMinimalDto $group): bool => 'MON_GROUPE' === $group->name,
+))[0] ?? throw new \LogicException('Groupe MON_GROUPE introuvable dans Pocket ID');
+
+$groupIds = array_map(static fn (UserGroupMinimalDto $group): string => (string) $group->id, $user->userGroups ?? []);
+
+if (!in_array($groupe->id, $groupIds, true)) {
+    $pocketId->users()->setUserGroups($userId, userGroupIds: [...$groupIds, (string) $groupe->id]);
+}
+```
+
+Et pour distinguer un compte absent d'un incident transitoire :
+
+```php
 use Noneo\Sdk\PocketID\Exception\NotFoundException;
 use Noneo\Sdk\PocketID\Exception\PocketIDException;
 
 try {
-    $user = $pocketId->users()->getUser($identifiant);
-    $email = $user->email;
-    $roles = array_map(
-        static fn (UserGroupMinimalDto $group): string => str_replace('APP_', 'ROLE_', (string) $group->name),
-        array_filter($user->userGroups ?? [], static fn (UserGroupMinimalDto $group): bool => str_starts_with((string) $group->name, 'APP_')),
-    );
+    $user = $pocketId->users()->getUser($userId);
 } catch (NotFoundException) {
-    // compte réellement absent (404) : cache court
+    // compte absent (404)
 } catch (PocketIDException) {
-    // incident transitoire (réseau, délai, 5xx…) : ne rien mettre en cache
+    // incident transitoire : réseau, délai, 5xx…
 }
 ```
 
-Et son test, sans Saloon :
-
-```php
-use Noneo\Sdk\PocketID\Testing\MockPocketID;
-
-$mock = MockPocketID::create([
-    MockPocketID::connectionFailure('timeout de connexion'),
-    MockPocketID::json(['id' => 'pid-123', 'email' => 'jdoe@example.test', 'userGroups' => []]),
-]);
-$provider = new MonFournisseurUtilisateurs($mock->pocketId(), new ArrayAdapter());
-```
+Une URL de photo construite à la main (`/api/users/{id}/profile-picture.png`)
+reste valable ; le SDK la lit aussi, publique et sans clé :
+`users()->getUserProfilePicture($id)`.
 
 ### Les autres méthodes de la 2.x
 
