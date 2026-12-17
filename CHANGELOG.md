@@ -9,6 +9,10 @@ Chaque version publiée porte un tag Git `vX.Y.Z` correspondant à sa section.
 
 ## [Non publié]
 
+## [3.0.1] - 2026-12-17
+
+Code identique à la 3.0.0 : à utiliser à sa place.
+
 ### Modifié
 
 - README : exemples génériques dans le guide de migration depuis la 2.x.
