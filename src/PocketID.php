@@ -21,7 +21,7 @@ final class PocketID
     /**
      * Version du paquet, telle qu'annoncée dans le `User-Agent`.
      */
-    public const string VERSION = '3.0.0';
+    public const string VERSION = '3.0.1';
 
     public const int DEFAULT_MAX_RETRIES = PocketIDConnector::DEFAULT_MAX_RETRIES;
 
