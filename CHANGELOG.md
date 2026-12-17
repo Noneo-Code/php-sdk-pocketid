@@ -9,7 +9,9 @@ Chaque version publiée porte un tag Git `vX.Y.Z` correspondant à sa section.
 
 ## [Non publié]
 
-Future 3.0.0 : réécriture complète, générée depuis la spec OpenAPI de
+## [3.0.0] - 2026-12-17
+
+Réécriture complète, générée depuis la spec OpenAPI de
 Pocket ID. Changement cassant : le README détaille la migration depuis la 2.x.
 
 ### Modifié
